@@ -3,16 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Contador de Visitas Global</title>
+  <title>Contador Global con Firebase</title>
   <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-    }
-
     * {
       box-sizing: border-box;
       margin: 0;
@@ -23,96 +15,99 @@
       min-height: 100vh;
       display: grid;
       place-items: center;
-      background: var(--bg);
-      color: var(--text);
       font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
     }
 
-    .visit-card {
-      background: var(--card);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+    .tarjeta {
+      background: #1e293b;
+      border: 1px solid #334155;
       border-radius: 16px;
-      padding: 2rem 2.5rem;
+      padding: 2.5rem 3rem;
       text-align: center;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
-      max-width: 360px;
+      max-width: 420px;
       width: 90%;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
     }
 
-    .visit-label {
-      font-size: 0.9rem;
+    .etiqueta {
+      font-size: 0.85rem;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: var(--muted);
+      color: #94a3b8;
       margin-bottom: 0.75rem;
     }
 
-    .visit-count {
-      font-size: 3rem;
+    .contador {
+      font-size: 3.5rem;
       font-weight: 800;
-      color: var(--accent);
       font-variant-numeric: tabular-nums;
+      color: #fbbf24;
       line-height: 1.1;
+      margin-bottom: 1rem;
     }
 
-    .visit-status {
-      margin-top: 0.75rem;
-      font-size: 0.85rem;
-      color: var(--muted);
-      min-height: 1.2em;
+    .estado {
+      font-size: 0.9rem;
+      color: #cbd5e1;
+    }
+
+    .estado.error {
+      color: #f87171;
     }
   </style>
 </head>
 <body>
-  <main class="visit-card">
-    <p class="visit-label">Visitas totales</p>
-    <div id="visit-count" class="visit-count">—</div>
-    <p id="visit-status" class="visit-status">Cargando contador...</p>
+  <main class="tarjeta">
+    <p class="etiqueta">Visitas totales (Firebase)</p>
+    <div id="contador" class="contador">—</div>
+    <p id="estado" class="estado">Conectando con Firebase...</p>
   </main>
 
-  <script>
-    const countEl = document.getElementById("visit-count");
-    const statusEl = document.getElementById("visit-status");
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getDatabase, ref, runTransaction, get } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
 
-    // Cambia esta URL por tu endpoint que incremente y devuelva { "visits": 1234 }
-    const COUNTER_ENDPOINT = "https://tu-servidor.com/api/visitas";
+    const firebaseConfig = {
+      apiKey: "TU_API_KEY",
+      authDomain: "TU_PROYECTO.firebaseapp.com",
+      databaseURL: "https://TU_PROYECTO-default-rtdb.firebaseio.com",
+      projectId: "TU_PROYECTO",
+      storageBucket: "TU_PROYECTO.appspot.com",
+      messagingSenderId: "TU_SENDER_ID",
+      appId: "TU_APP_ID"
+    };
 
-    // Evita sumar doble visita si el usuario recarga rápido en la misma pestaña
-    const SESSION_KEY = "visit_counted_session";
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const visitasRef = ref(db, 'visitas/total');
 
-    async function updateVisitCounter() {
-      const alreadyCounted = sessionStorage.getItem(SESSION_KEY) === "1";
-      const method = alreadyCounted ? "GET" : "POST";
+    const contadorEl = document.getElementById('contador');
+    const estadoEl = document.getElementById('estado');
 
+    async function actualizarVisitas() {
       try {
-        const response = await fetch(COUNTER_ENDPOINT, {
-          method,
-          headers: { "Content-Type": "application/json" }
+        const resultado = await runTransaction(visitasRef, (valorActual) => {
+          return (valorActual || 0) + 1;
         });
 
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
-        }
+        const total = resultado.committed
+          ? resultado.snapshot.val()
+          : (await get(visitasRef)).val() || 0;
 
-        const data = await response.json();
-        const total = Number(data.visits ?? data.count ?? 0);
-
-        countEl.textContent = total.toLocaleString("es-ES");
-        statusEl.textContent = alreadyCounted
-          ? "Actualizado en esta sesión"
-          : "Visita registrada";
-
-        if (!alreadyCounted) {
-          sessionStorage.setItem(SESSION_KEY, "1");
-        }
+        contadorEl.textContent = Number(total).toLocaleString('es-ES');
+        estadoEl.textContent = 'Sincronizado con Firebase Realtime Database';
+        estadoEl.classList.remove('error');
       } catch (error) {
-        console.error("Error al obtener visitas:", error);
-        countEl.textContent = "N/D";
-        statusEl.textContent = "No se pudo conectar con el contador";
+        console.error(error);
+        contadorEl.textContent = '0';
+        estadoEl.textContent = 'Error al conectar o por reglas de Firebase';
+        estadoEl.classList.add('error');
       }
     }
 
-    updateVisitCounter();
+    actualizarVisitas();
   </script>
 </body>
 </html>
