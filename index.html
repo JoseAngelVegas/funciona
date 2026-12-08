@@ -60,31 +60,34 @@
 </head>
 <body>
   <main class="tarjeta">
-    <p class="etiqueta">Visitas totales (Firebase)</p>
+    <p class="etiqueta">Visitas totales de la página</p>
     <div id="contador" class="contador">—</div>
     <p id="estado" class="estado">Conectando con Firebase...</p>
   </main>
 
   <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
-    import { getDatabase, ref, runTransaction, get } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js";
+    import { getDatabase, ref, runTransaction, get } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
     const firebaseConfig = {
-      apiKey: "TU_API_KEY",
-      authDomain: "TU_PROYECTO.firebaseapp.com",
-      databaseURL: "https://TU_PROYECTO-default-rtdb.firebaseio.com",
-      projectId: "TU_PROYECTO",
-      storageBucket: "TU_PROYECTO.appspot.com",
-      messagingSenderId: "TU_SENDER_ID",
-      appId: "TU_APP_ID"
+      apiKey: "AIzaSyAnYkiUHLXXw3Rkfw4BC1Ej6JFJ3jhALSs",
+      authDomain: "prueba-87bec.firebaseapp.com",
+      databaseURL: "https://prueba-87bec-default-rtdb.firebaseio.com",
+      projectId: "prueba-87bec",
+      storageBucket: "prueba-87bec.firebasestorage.app",
+      messagingSenderId: "390643948380",
+      appId: "1:390643948380:web:62da3ce3ff05404547bf99",
+      measurementId: "G-M2LH5RH8T3"
     };
 
     const app = initializeApp(firebaseConfig);
+    getAnalytics(app);
     const db = getDatabase(app);
-    const visitasRef = ref(db, 'visitas/total');
+    const visitasRef = ref(db, "visitas/total");
 
-    const contadorEl = document.getElementById('contador');
-    const estadoEl = document.getElementById('estado');
+    const contadorEl = document.getElementById("contador");
+    const estadoEl = document.getElementById("estado");
 
     async function actualizarVisitas() {
       try {
@@ -96,14 +99,14 @@
           ? resultado.snapshot.val()
           : (await get(visitasRef)).val() || 0;
 
-        contadorEl.textContent = Number(total).toLocaleString('es-ES');
-        estadoEl.textContent = 'Sincronizado con Firebase Realtime Database';
-        estadoEl.classList.remove('error');
+        contadorEl.textContent = Number(total).toLocaleString("es-ES");
+        estadoEl.textContent = "Contador sincronizado con Firebase";
+        estadoEl.classList.remove("error");
       } catch (error) {
         console.error(error);
-        contadorEl.textContent = '0';
-        estadoEl.textContent = 'Error al conectar o por reglas de Firebase';
-        estadoEl.classList.add('error');
+        contadorEl.textContent = "0";
+        estadoEl.textContent = "Error al actualizar o revisar reglas de Realtime Database";
+        estadoEl.classList.add("error");
       }
     }
 
