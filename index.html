@@ -89,19 +89,42 @@
     const contadorEl = document.getElementById("contador");
     const estadoEl = document.getElementById("estado");
 
-    async function actualizarVisitas() {
+    const CLAVE_SESION = `visita_contada_${window.location.pathname}`;
+
+    function esRecargaDeNavegador() {
+      const entradasNavegacion = performance.getEntriesByType("navigation");
+      return entradasNavegacion.length > 0 && entradasNavegacion[0].type === "reload";
+    }
+
+    function mostrarTotal(total, mensajeEstado) {
+      contadorEl.textContent = Number(total || 0).toLocaleString("es-ES");
+      estadoEl.textContent = mensajeEstado;
+      estadoEl.classList.remove("error");
+    }
+
+    async function gestionarVisitas() {
       try {
+        const yaContadaEnSesion = sessionStorage.getItem(CLAVE_SESION) === "true";
+        const esRecarga = esRecargaDeNavegador();
+
+        if (yaContadaEnSesion || esRecarga) {
+          sessionStorage.setItem(CLAVE_SESION, "true");
+          const snapshot = await get(visitasRef);
+          mostrarTotal(snapshot.val(), "Contador sincronizado (recarga no sumada)");
+          return;
+        }
+
         const resultado = await runTransaction(visitasRef, (valorActual) => {
           return (valorActual || 0) + 1;
         });
+
+        sessionStorage.setItem(CLAVE_SESION, "true");
 
         const total = resultado.committed
           ? resultado.snapshot.val()
           : (await get(visitasRef)).val() || 0;
 
-        contadorEl.textContent = Number(total).toLocaleString("es-ES");
-        estadoEl.textContent = "Contador sincronizado con Firebase";
-        estadoEl.classList.remove("error");
+        mostrarTotal(total, "Contador sincronizado con Firebase");
       } catch (error) {
         console.error(error);
         contadorEl.textContent = "0";
@@ -110,7 +133,7 @@
       }
     }
 
-    actualizarVisitas();
+    gestionarVisitas();
   </script>
 </body>
 </html>
